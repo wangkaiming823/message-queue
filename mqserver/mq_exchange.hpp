@@ -152,7 +152,7 @@ namespace bitmq
         // 声明交换机
         bool declareExchange(const std::string &name,
                              ExchangeType type, bool durable, bool auto_delete,
-                             const google::protobuf::Map<std::string, std::string> &args)
+                             const std::unordered_map<std::string, std::string> &args)
         {
             std::unique_lock<std::mutex> lock(_mutex);
             auto it = _exchanges.find(name);

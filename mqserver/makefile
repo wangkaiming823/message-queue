@@ -1,4 +1,10 @@
-// This file is used to compile the mqserver program.
-all: mqserver
+.PHONY: mq_exchange mq_queue clean
 
-mqserver: mqserver.c
+mq_exchange: mq_exchange.hpp
+	g++ -std=c++11 -o $@ $^
+
+mq_queue: mq_queue.hpp
+	g++ -std=c++11 -o $@ $^
+
+clean:
+	rm -f mq_exchange mq_queue
