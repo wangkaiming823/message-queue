@@ -1,32 +1,46 @@
-// 写一个冒泡排序
 #include <iostream>
 using namespace std;
 
-void bubbleSort(int arr[], int n)
+// 堆排序
+void heapSort(int arr[], int n)
 {
-    int i, j;
-    for (i = 0; i < n - 1; i++)
+    int i, j, temp;
+    for (i = n / 2 - 1; i >= 0; i--)
+        heapify(arr, n, i);
+    for (i = n - 1; i >= 0; i--)
     {
-        for (j = 0; j < n - i - 1; j++)
-        {
-            if (arr[j] > arr[j + 1])
-            {
-                // swap arr[j] and arr[j+1]
-                int temp = arr[j];
-                arr[j] = arr[j + 1];
-                arr[j + 1] = temp;
-            }
-        }
+        temp = arr[0];
+        arr[0] = arr[i];
+        arr[i] = temp;
+        heapify(arr, i, 0);
+    }
+}
+
+// 堆化
+void heapify(int arr[], int n, int i)
+{
+    int largest = i;
+    int l = 2 * i + 1;
+    int r = 2 * i + 2;
+    if (l < n && arr[l] > arr[largest])
+        largest = l;
+    if (r < n && arr[r] > arr[largest])
+        largest = r;
+    if (largest != i)
+    {
+        int swap = arr[i];
+        arr[i] = arr[largest];
+        arr[largest] = swap;
+        heapify(arr, n, largest);
     }
 }
 
 int main()
 {
-    int arr[] = {64, 34, 25, 12, 22, 11, 90};
+    int arr[] = {12, 11, 13, 5, 6, 7};
     int n = sizeof(arr) / sizeof(arr[0]);
-    bubbleSort(arr, n);
-    cout << "Sorted array: ";
-    for (int i = 0; i < n; ++i)
-        cout << arr[i] << " ";
+    heapSort(arr, n);
+    for (int i = 0; i < n; i++)
+        printf("%d ", arr[i]);
     return 0;
 }
