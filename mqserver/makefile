@@ -1,10 +1,5 @@
-.PHONY: mq_exchange mq_queue clean
-
-mq_exchange: mq_exchange.hpp
-	g++ -std=c++11 -o $@ $^
-
-mq_queue: mq_queue.hpp
-	g++ -std=c++11 -o $@ $^
-
-clean:
-	rm -f mq_exchange mq_queue
+.PHONY: mqserver
+CFLAG= -I../mqthird/include
+LFLAG= -L../mqthird/lib -lgtest -lprotobuf -lsqlite3 -pthread -lmuduo_net -lmuduo_base -lz
+mqserver:mq_server.cc ../mqcommon/mq_msg.pb.cc ../mqcommon/mq_proto.pb.cc ../mqthird/include/muduo/proto/codec.cc
+	g++ -g -std=c++11 $(CFLAG) $^ -o $@  $(LFLAG)

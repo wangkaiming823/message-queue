@@ -3,17 +3,14 @@
 
 bitmq::MsgQueueManager::ptr mqmp;
 
-class QueueTest : public testing::Environment
-{
-public:
-    virtual void SetUp() override
-    {
-        mqmp = std::make_shared<bitmq::MsgQueueManager>("./data/meta.db");
-    }
-    virtual void TearDown() override
-    {
-        mqmp->clear();
-    }
+class QueueTest : public testing::Environment {
+    public:
+        virtual void SetUp() override {
+            mqmp = std::make_shared<bitmq::MsgQueueManager>("./data/meta.db");
+        }
+        virtual void TearDown() override {
+            mqmp->clear();
+        }
 };
 
 // TEST(queue_test, insert_test) {
@@ -25,8 +22,7 @@ public:
 //     ASSERT_EQ(mqmp->size(), 4);
 // }
 
-TEST(queue_test, select_test)
-{
+TEST(queue_test, select_test) {
     ASSERT_EQ(mqmp->exists("queue1"), false);
     ASSERT_EQ(mqmp->exists("queue2"), false);
     ASSERT_EQ(mqmp->exists("queue3"), true);
@@ -41,13 +37,12 @@ TEST(queue_test, select_test)
     ASSERT_EQ(mqp->getArgs(), std::string("k1=v1&"));
 }
 
-TEST(queue_test, remove_test)
-{
+TEST(queue_test, remove_test) {
     mqmp->deleteQueue("queue3");
     ASSERT_EQ(mqmp->exists("queue3"), false);
 }
 
-int main(int argc, char *argv[])
+int main(int argc,char *argv[])
 {
     testing::InitGoogleTest(&argc, argv);
     testing::AddGlobalTestEnvironment(new QueueTest);
