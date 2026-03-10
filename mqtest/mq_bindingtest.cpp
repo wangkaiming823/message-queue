@@ -3,17 +3,14 @@
 
 bitmq::BindingManager::ptr bmp;
 
-class QueueTest : public testing::Environment
-{
-public:
-    virtual void SetUp() override
-    {
-        bmp = std::make_shared<bitmq::BindingManager>("./data/meta.db");
-    }
-    virtual void TearDown() override
-    {
-        // bmp->clear();
-    }
+class QueueTest : public testing::Environment {
+    public:
+        virtual void SetUp() override {
+            bmp = std::make_shared<bitmq::BindingManager>("./data/meta.db");
+        }
+        virtual void TearDown() override {
+            //bmp->clear();
+        }
 };
 // TEST(queue_test, insert_test) {
 //     bmp->bind("exchange1", "queue1", "news.music.#", true);
@@ -25,8 +22,7 @@ public:
 //     ASSERT_EQ(bmp->size(), 6);
 // }
 
-TEST(queue_test, recovery_test)
-{
+TEST(queue_test, recovery_test) {
     ASSERT_EQ(bmp->exists("exchange1", "queue1"), true);
     ASSERT_EQ(bmp->exists("exchange1", "queue2"), true);
     ASSERT_EQ(bmp->exists("exchange1", "queue3"), true);
@@ -76,6 +72,7 @@ TEST(queue_test, recovery_test)
 //     ASSERT_EQ(bmp->exists("exchange2", "queue1"), false);
 // }
 
+
 // TEST(queue_test, remove_exchange_test) {
 //     bmp->removeExchangeBindings("exchange1");
 //     ASSERT_EQ(bmp->exists("exchange1", "queue1"), false);
@@ -90,7 +87,10 @@ TEST(queue_test, recovery_test)
 //     ASSERT_EQ(bmp->exists("exchange2", "queue3"), true);
 // }
 
-int main(int argc, char *argv[])
+
+
+
+int main(int argc,char *argv[])
 {
     testing::InitGoogleTest(&argc, argv);
     testing::AddGlobalTestEnvironment(new QueueTest);

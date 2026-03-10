@@ -14,7 +14,7 @@
         struct tm* ptm = localtime(&t);\
         char time_str[32];\
         strftime(time_str, 31, "%H:%M:%S", ptm);\
-        printf("[%s][%s][%s:%d][%d]\t" format "\n", lev_str, time_str, __FILE__, __LINE__, DBG_LEVEL);\
+        printf("[%s][%s][%s:%d]\t" format "\n", lev_str, time_str, __FILE__, __LINE__, DBG_LEVEL);\
     }\
 }
 
