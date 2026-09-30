@@ -1,51 +1,41 @@
 #include "../mqserver/mq_queue.hpp"
 #include <gtest/gtest.h>
 
-bitmq::MsgQueueManager::ptr mqmp;
-
-class QueueTest : public testing::Environment {
-    public:
-        virtual void SetUp() override {
-            mqmp = std::make_shared<bitmq::MsgQueueManager>("./data/meta.db");
-        }
-        virtual void TearDown() override {
-            mqmp->clear();
-        }
+class QueueTest : public testing::Test {
+protected:
+    void SetUp() override {
+        manager = std::make_shared<bitmq::MsgQueueManager>("./data/meta.db");
+        manager->clear();
+    }
+    void TearDown() override { manager->clear(); }
+    bitmq::MsgQueueManager::ptr manager;
 };
 
-// TEST(queue_test, insert_test) {
-//     std::unordered_map<std::string, std::string> map = {{"k1", "v1"}};
-//     mqmp->declareQueue("queue1", true, false, false, map);
-//     mqmp->declareQueue("queue2", true, false, false, map);
-//     mqmp->declareQueue("queue3", true, false, false, map);
-//     mqmp->declareQueue("queue4", true, false, false, map);
-//     ASSERT_EQ(mqmp->size(), 4);
-// }
-
-TEST(queue_test, select_test) {
-    ASSERT_EQ(mqmp->exists("queue1"), false);
-    ASSERT_EQ(mqmp->exists("queue2"), false);
-    ASSERT_EQ(mqmp->exists("queue3"), true);
-    ASSERT_EQ(mqmp->exists("queue4"), true);
-
-    bitmq::MsgQueue::ptr mqp = mqmp->selectQueue("queue3");
-    ASSERT_NE(mqp.get(), nullptr);
-    ASSERT_EQ(mqp->name, "queue3");
-    ASSERT_EQ(mqp->durable, true);
-    ASSERT_EQ(mqp->exclusive, false);
-    ASSERT_EQ(mqp->auto_delete, false);
-    ASSERT_EQ(mqp->getArgs(), std::string("k1=v1&"));
+TEST_F(QueueTest, DeclareSelectDelete) {
+    google::protobuf::Map<std::string, std::string> args;
+    args["k1"] = "v1";
+    ASSERT_TRUE(manager->declareQueue("queue", true, false, false, args));
+    auto queue = manager->selectQueue("queue");
+    ASSERT_NE(queue, nullptr);
+    EXPECT_TRUE(queue->durable);
+    EXPECT_FALSE(queue->exclusive);
+    EXPECT_FALSE(queue->auto_delete);
+    EXPECT_EQ(queue->getArgs(), "k1=v1&");
+    EXPECT_FALSE(manager->exists("missing"));
+    manager->deleteQueue("queue");
+    EXPECT_FALSE(manager->exists("queue"));
 }
 
-TEST(queue_test, remove_test) {
-    mqmp->deleteQueue("queue3");
-    ASSERT_EQ(mqmp->exists("queue3"), false);
+TEST_F(QueueTest, RecoverOnlyDurableQueue) {
+    google::protobuf::Map<std::string, std::string> args;
+    ASSERT_TRUE(manager->declareQueue("durable", true, false, false, args));
+    ASSERT_TRUE(manager->declareQueue("temporary", false, false, false, args));
+    manager.reset(new bitmq::MsgQueueManager("./data/meta.db"));
+    EXPECT_TRUE(manager->exists("durable"));
+    EXPECT_FALSE(manager->exists("temporary"));
 }
 
-int main(int argc,char *argv[])
-{
+int main(int argc, char** argv) {
     testing::InitGoogleTest(&argc, argv);
-    testing::AddGlobalTestEnvironment(new QueueTest);
-    RUN_ALL_TESTS();
-    return 0;
+    return RUN_ALL_TESTS();
 }

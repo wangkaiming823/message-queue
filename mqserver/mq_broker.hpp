@@ -7,8 +7,8 @@
 #include "muduo/net/EventLoop.h"
 #include "muduo/net/TcpServer.h"
 #include "../mqcommon/mq_threadpool.hpp"
-#include "../mqcommon/mq_msg.pb.h"
-#include "../mqcommon/mq_proto.pb.h"
+#include "mq_msg.pb.h"
+#include "mq_proto.pb.h"
 #include "../mqcommon/mq_logger.hpp"
 #include "mq_connection.hpp"
 #include "mq_consumer.hpp"
@@ -59,6 +59,9 @@ namespace bitmq {
                 _dispatcher.registerMessageCallback<bitmq::basicConsumeRequest>(std::bind(&Server::onBasicConsume, this, 
                     std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
                 _dispatcher.registerMessageCallback<bitmq::basicCancelRequest>(std::bind(&Server::onBasicCancel, this, 
+                    std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+
+                _dispatcher.registerMessageCallback<bitmq::queueStatsRequest>(std::bind(&Server::onQueueStats, this,
                     std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 
                 _server.setMessageCallback(std::bind(&ProtobufCodec::onMessage, _codec.get(),
@@ -239,6 +242,16 @@ namespace bitmq {
                     return;
                 }
                 return cp->basicCancel(message);
+            }
+            void onQueueStats(const muduo::net::TcpConnectionPtr& conn, const queueStatsRequestPtr& message, muduo::Timestamp) {
+                auto connection = _connection_manager->getConnection(conn);
+                auto channel = connection ? connection->getChannel(message->cid()) : Channel::ptr();
+                if (channel) return channel->queueStats(message);
+                basicCommonResponse response;
+                response.set_rid(message->rid());
+                response.set_cid(message->cid());
+                response.set_ok(false);
+                _codec->send(conn, response);
             }
             void onUnknownMessage(const muduo::net::TcpConnectionPtr& conn, const MessagePtr& message, muduo::Timestamp) {
                 LOG_INFO << "onUnknownMessage: " << message->GetTypeName();

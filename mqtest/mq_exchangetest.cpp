@@ -1,59 +1,42 @@
 #include "../mqserver/mq_exchange.hpp"
 #include <gtest/gtest.h>
 
-bitmq::ExchangeManager::ptr emp;
-
-class ExchangeTest : public testing::Environment
-{
-public:
-
-    virtual void SetUp() override
-    {
-        emp = std::make_shared<bitmq::ExchangeManager>("./data/meta.db");
+class ExchangeTest : public testing::Test {
+protected:
+    void SetUp() override {
+        manager = std::make_shared<bitmq::ExchangeManager>("./data/meta.db");
+        manager->clear();
+        manager = std::make_shared<bitmq::ExchangeManager>("./data/meta.db");
     }
-    virtual void TearDown() override
-    {
-        // emp->clear();
-        std::cout << "最后的清理！！\n";
-    }
+    void TearDown() override { manager->clear(); }
+    bitmq::ExchangeManager::ptr manager;
 };
 
-TEST(exchange_test, insert_test)
-{
-    const google::protobuf::Map<std::string, std::string> map;
-    emp->declareExchange("exchange1", bitmq::ExchangeType::DIRECT, true, false, map);
-    emp->declareExchange("exchange2", bitmq::ExchangeType::DIRECT, true, false, map);
-    emp->declareExchange("exchange3", bitmq::ExchangeType::DIRECT, true, false, map);
-    emp->declareExchange("exchange4", bitmq::ExchangeType::DIRECT, true, false, map);
-    ASSERT_EQ(emp->size(), 4);
-}
-TEST(exchange_test, select_test)
-{
-    ASSERT_EQ(emp->exists("exchange1"), true);
-    ASSERT_EQ(emp->exists("exchange2"), true);
-    ASSERT_EQ(emp->exists("exchange3"), false);
-    ASSERT_EQ(emp->exists("exchange4"), true);
-    bitmq::Exchange::ptr exp = emp->selectExchange("exchange2");
-    ASSERT_NE(exp.get(), nullptr);
-    ASSERT_EQ(exp->name, "exchange2");
-    ASSERT_EQ(exp->durable, true);
-    ASSERT_EQ(exp->auto_delete, false);
-    ASSERT_EQ(exp->type, bitmq::ExchangeType::DIRECT);
-    ASSERT_EQ(exp->getArgs(), std::string("k1=v1&k2=v2&"));
+TEST_F(ExchangeTest, DeclareSelectAndDelete) {
+    google::protobuf::Map<std::string, std::string> args;
+    args["k1"] = "v1";
+    ASSERT_TRUE(manager->declareExchange("exchange", bitmq::DIRECT, true, false, args));
+    auto exchange = manager->selectExchange("exchange");
+    ASSERT_NE(exchange, nullptr);
+    EXPECT_EQ(exchange->name, "exchange");
+    EXPECT_EQ(exchange->type, bitmq::DIRECT);
+    EXPECT_TRUE(exchange->durable);
+    EXPECT_EQ(exchange->getArgs(), "k1=v1&");
+    EXPECT_FALSE(manager->exists("missing"));
+    manager->deleteExchange("exchange");
+    EXPECT_FALSE(manager->exists("exchange"));
 }
 
-TEST(exchange_test, remove_test)
-{
-    emp->deleteExchange("exchange2");
-    bitmq::Exchange::ptr exp = emp->selectExchange("exchange2");
-    ASSERT_EQ(exp.get(), nullptr);
-    ASSERT_EQ(emp->exists("exchange2"), false);
+TEST_F(ExchangeTest, RecoverOnlyDurableExchange) {
+    google::protobuf::Map<std::string, std::string> args;
+    ASSERT_TRUE(manager->declareExchange("durable", bitmq::TOPIC, true, false, args));
+    ASSERT_TRUE(manager->declareExchange("temporary", bitmq::FANOUT, false, false, args));
+    manager.reset(new bitmq::ExchangeManager("./data/meta.db"));
+    EXPECT_TRUE(manager->exists("durable"));
+    EXPECT_FALSE(manager->exists("temporary"));
 }
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char** argv) {
     testing::InitGoogleTest(&argc, argv);
-    testing::AddGlobalTestEnvironment(new ExchangeTest);
-    RUN_ALL_TESTS();
-    return 0;
+    return RUN_ALL_TESTS();
 }

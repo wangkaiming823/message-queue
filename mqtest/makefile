@@ -1,23 +1,12 @@
-.PHONY: mq_connectiontest
-mq_connectiontest:mq_connectiontest.cpp ../mqcommon/mq_msg.pb.cc ../mqcommon/mq_proto.pb.cc
-	g++ -g -std=c++11 $^ -o $@ -lgtest -lprotobuf -lsqlite3 -I../mqthird/include
-mq_channeltest:mq_channeltest.cpp ../mqcommon/mq_msg.pb.cc ../mqcommon/mq_proto.pb.cc
-	g++ -g -std=c++11 $^ -o $@ -lgtest -lprotobuf -lsqlite3 -I../mqthird/include
-mq_consumertest:mq_consumertest.cpp ../mqcommon/mq_msg.pb.cc
-	g++ -g -std=c++11 $^ -o $@ -lgtest -lprotobuf -lsqlite3
-mq_routetest:mq_routetest.cpp ../mqcommon/mq_msg.pb.cc
-	g++ -g -std=c++11 $^ -o $@ -lgtest -lprotobuf -lsqlite3
-mq_hosttest:mq_hosttest.cpp ../mqcommon/mq_msg.pb.cc
-	g++ -g -std=c++11 $^ -o $@ -lgtest -lprotobuf -lsqlite3
-mq_msgtest:mq_msgtest.cpp ../mqcommon/mq_msg.pb.cc
-	g++ -g -std=c++11 $^ -o $@ -lgtest -lprotobuf -lsqlite3
-mq_bindingtest:mq_bindingtest.cpp
-	g++ -g -std=c++11 $^ -o $@ -lgtest -lprotobuf -lsqlite3
-mq_queuetest:mq_queuetest.cpp
-	g++ -g -std=c++11 $^ -o $@ -lgtest -lprotobuf -lsqlite3
-mq_exchangetest:mq_exchangetest.cpp
-	g++ -g -std=c++11 $^ -o $@ -lgtest -lprotobuf -lsqlite3
-mq_filetest:mq_filetest.cpp
-	g++ -g -std=c++11 $^ -o $@
+CMAKE ?= cmake
+BUILD_DIR ?= ../build
+.PHONY: all test clean
+all:
+	$(CMAKE) -S .. -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Debug
+	$(CMAKE) --build $(BUILD_DIR) -j4
+test: all
+	ctest --test-dir $(BUILD_DIR) --output-on-failure
+mq_%test: all
+	$(CMAKE) --build $(BUILD_DIR) --target $@
 clean:
-	rm -rf mq_filetest mq_exchangetest
+	$(CMAKE) --build $(BUILD_DIR) --target clean

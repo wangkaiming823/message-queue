@@ -8,6 +8,8 @@
 #include <mutex>
 #include <condition_variable>
 #include <vector>
+#include <atomic>
+#include <utility>
 
 class threadpool {
     public:
