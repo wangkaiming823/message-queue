@@ -2,7 +2,8 @@
 #define __M_BINDING_H__
 #include "../mqcommon/mq_logger.hpp"
 #include "../mqcommon/mq_helper.hpp"
-#include "../mqcommon/mq_msg.pb.h"
+#include "mq_msg.pb.h"
+#include <stdexcept>
 #include <iostream>
 #include <unordered_map>
 #include <mutex>
@@ -33,8 +34,8 @@ namespace bitmq {
         public:
             BindingMapper(const std::string &dbfile):_sql_helper(dbfile){
                 std::string path = FileHelper::parentDirectory(dbfile);
-                FileHelper::createDirectory(path);
-                _sql_helper.open();
+                if (!FileHelper::createDirectory(path)) throw std::runtime_error("cannot create metadata directory");
+                if (!_sql_helper.open()) throw std::runtime_error("cannot open metadata database");
                 createTable();
             }
             void createTable() {
@@ -44,7 +45,7 @@ namespace bitmq {
                 sql << "exchange_name varchar(32), ";
                 sql << "msgqueue_name varchar(32), ";
                 sql << "binding_key varchar(128));";
-                assert(_sql_helper.exec(sql.str(), nullptr, nullptr));
+                if (!_sql_helper.exec(sql.str(), nullptr, nullptr)) throw std::runtime_error("cannot create binding table");
             }
             void removeTable() {
                 std::string sql = "drop table if exists binding_table;";

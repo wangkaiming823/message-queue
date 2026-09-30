@@ -1,6 +1,10 @@
-.PHONY: publish_client consume_client
-all:publish_client consume_client
-publish_client : publish_client.cc ../mqcommon/mq_proto.pb.cc ../mqcommon/mq_msg.pb.cc ../mqthird/include/muduo/proto/codec.cc
-	g++ -g -std=c++11 $^ -o $@ -I../mqthird/include -L../mqthird/lib  -lmuduo_net -lmuduo_base -pthread -lprotobuf -lz
-consume_client : consume_client.cc ../mqcommon/mq_proto.pb.cc ../mqcommon/mq_msg.pb.cc ../mqthird/include/muduo/proto/codec.cc
-	g++ -g -std=c++11 $^ -o $@ -I../mqthird/include -L../mqthird/lib  -lmuduo_net -lmuduo_base -pthread -lprotobuf -lz
+CMAKE ?= cmake
+BUILD_DIR ?= ../build-linux
+.PHONY: all publish_client consume_client queue_stats_client configure clean
+all: publish_client consume_client queue_stats_client
+configure:
+	$(CMAKE) -S .. -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Debug -DBITMQ_BUILD_NETWORK=ON
+publish_client consume_client queue_stats_client: configure
+	$(CMAKE) --build $(BUILD_DIR) --target $@ -j4
+clean:
+	$(CMAKE) --build $(BUILD_DIR) --target clean

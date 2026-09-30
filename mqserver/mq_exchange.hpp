@@ -2,7 +2,8 @@
 #define __M_EXCHANGE_H__
 #include "../mqcommon/mq_logger.hpp"
 #include "../mqcommon/mq_helper.hpp"
-#include "../mqcommon/mq_msg.pb.h"
+#include "mq_msg.pb.h"
+#include <stdexcept>
 #include <google/protobuf/map.h>
 #include <iostream>
 #include <unordered_map>
@@ -67,8 +68,8 @@ namespace bitmq
         ExchangeMapper(const std::string &dbfile) : _sql_helper(dbfile)
         {
             std::string path = FileHelper::parentDirectory(dbfile);
-            FileHelper::createDirectory(path);
-            assert(_sql_helper.open());
+            if (!FileHelper::createDirectory(path)) throw std::runtime_error("cannot create metadata directory");
+            if (!_sql_helper.open()) throw std::runtime_error("cannot open metadata database");
             createTable();
         }
         void createTable()

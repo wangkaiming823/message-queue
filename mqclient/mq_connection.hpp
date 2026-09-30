@@ -81,10 +81,11 @@ class Connection {
         }
         void onConnection(const muduo::net::TcpConnectionPtr&conn){
             if (conn->connected()) {
-                _latch.countDown();//唤醒主线程中的阻塞
                 _conn = conn;
+                _latch.countDown();//连接句柄就绪后再唤醒调用者
             }else {
                 //连接关闭时的操作
+                _channel_manager->disconnected();
                 _conn.reset();
             }
         }

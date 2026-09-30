@@ -24,7 +24,7 @@ TEST(message_test, insert_test) {
     mmp->insert("queue1", nullptr, "Hello World-2", bitmq::DeliveryMode::DURABLE);
     mmp->insert("queue1", nullptr, "Hello World-3", bitmq::DeliveryMode::DURABLE);
     mmp->insert("queue1", nullptr, "Hello World-4", bitmq::DeliveryMode::DURABLE);
-    mmp->insert("queue1", nullptr, "Hello World-5", bitmq::DeliveryMode::UNDURABLE);
+    mmp->insert("queue1", nullptr, "Hello World-5", false);
     ASSERT_EQ(mmp->getable_count("queue1"), 5);
     ASSERT_EQ(mmp->total_count("queue1"), 4);
     ASSERT_EQ(mmp->durable_count("queue1"), 4);
@@ -130,6 +130,5 @@ int main(int argc,char *argv[])
     testing::InitGoogleTest(&argc, argv);
     testing::AddGlobalTestEnvironment(new MessageTest);
     //testing::AddGlobalTestEnvironment(new MessageTest2);
-    RUN_ALL_TESTS();
-    return 0;
+    return RUN_ALL_TESTS();
 }

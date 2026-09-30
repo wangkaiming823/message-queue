@@ -94,8 +94,23 @@ message basicConsumeResponse {
     BasicProperties properties = 4;
 };
 //通用响应
+// 查询队列的同一时刻快照；统计口径见 README.md。
+message queueStatsRequest {
+    string rid = 1;
+    string cid = 2;
+    string queue_name = 3;
+}
+message QueueStatsInfo {
+    uint64 ready = 1;
+    uint64 unacked = 2;
+    uint64 durable = 3;
+    uint64 total = 4;
+    uint64 capacity = 5;
+    uint64 rejected = 6;
+}
 message basicCommonResponse {
     string rid = 1;
     string cid = 2;
     bool ok = 3;
+    QueueStatsInfo queue_stats = 4;
 }

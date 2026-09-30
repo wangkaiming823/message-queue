@@ -2,14 +2,35 @@
 #define __M_QUEUE_H__
 #include "../mqcommon/mq_logger.hpp"
 #include "../mqcommon/mq_helper.hpp"
-#include "../mqcommon/mq_msg.pb.h"
+#include "mq_msg.pb.h"
 #include <iostream>
 #include <unordered_map>
 #include <mutex>
 #include <memory>
+#include <limits>
+#include <stdexcept>
 
 
 namespace bitmq {
+    // 0 means unlimited. Accept decimal digits only; never silently wrap.
+    inline bool parseQueueCapacity(
+            const google::protobuf::Map<std::string, std::string> &args,
+            size_t &capacity) {
+        capacity = 0;
+        auto it = args.find("x-max-length");
+        if (it == args.end()) return true;
+        if (it->second.empty()) return false;
+        for (char digit : it->second) {
+            if (digit < '0' || digit > '9') return false;
+            const size_t value = static_cast<size_t>(digit - '0');
+            if (capacity > (std::numeric_limits<size_t>::max() - value) / 10) {
+                return false;
+            }
+            capacity = capacity * 10 + value;
+        }
+        return true;
+    }
+
     struct MsgQueue {
         using ptr = std::shared_ptr<MsgQueue>;
         std::string name;
@@ -50,8 +71,9 @@ namespace bitmq {
         public:
             MsgQueueMapper(const std::string &dbfile):_sql_helper(dbfile) {
                 std::string path = FileHelper::parentDirectory(dbfile);
-                FileHelper::createDirectory(path);
-                _sql_helper.open();
+                if (!FileHelper::createDirectory(path) || !_sql_helper.open()) {
+                    throw std::runtime_error("Cannot open queue database: " + dbfile);
+                }
                 createTable();
             }
             void createTable() {
@@ -62,7 +84,9 @@ namespace bitmq {
                 sql << "exclusive int, ";
                 sql << "auto_delete int, ";
                 sql << "args varchar(128));";
-                assert(_sql_helper.exec(sql.str(), nullptr, nullptr));
+                if (!_sql_helper.exec(sql.str(), nullptr, nullptr)) {
+                    throw std::runtime_error("Cannot create queue metadata table");
+                }
             }
             void removeTable() {
                 std::string sql = "drop table if exists queue_table;";
@@ -119,9 +143,20 @@ namespace bitmq {
                 bool qexclusive,
                 bool qauto_delete,
                 const google::protobuf::Map<std::string, std::string> &qargs) {
+                size_t capacity;
+                if (!parseQueueCapacity(qargs, capacity)) return false;
                 std::unique_lock<std::mutex> lock(_mutex);
                 auto it = _msg_queues.find(qname);
                 if (it != _msg_queues.end()) {
+                    const auto &queue = *it->second;
+                    if (queue.durable != qdurable || queue.exclusive != qexclusive ||
+                        queue.auto_delete != qauto_delete || queue.args.size() != qargs.size()) {
+                        return false;
+                    }
+                    for (const auto &arg : qargs) {
+                        auto existing = queue.args.find(arg.first);
+                        if (existing == queue.args.end() || existing->second != arg.second) return false;
+                    }
                     return true;
                 }
                 MsgQueue::ptr mqp = std::make_shared<MsgQueue>();
@@ -171,8 +206,10 @@ namespace bitmq {
                 return _msg_queues.size();
             }
             void clear() {
+                std::unique_lock<std::mutex> lock(_mutex);
                 _mapper.removeTable();
                 _msg_queues.clear();
+                _mapper.createTable();
             }
         private:
             std::mutex _mutex;

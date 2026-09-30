@@ -8,6 +8,7 @@
 #include <sstream>
 #include <iomanip>
 #include <atomic>
+#include <filesystem>
 #include <sqlite3.h>
 #include <cstring>
 #include <cerrno>
@@ -19,6 +20,9 @@ class SqliteHelper {
     public:
         typedef int(*SqliteCallback)(void*,int,char**,char**);
         SqliteHelper(const std::string &dbfile) : _dbfile(dbfile), _handler(nullptr){}
+        ~SqliteHelper() { close(); }
+        SqliteHelper(const SqliteHelper&) = delete;
+        SqliteHelper& operator=(const SqliteHelper&) = delete;
         
         bool open(int safe_leve = SQLITE_OPEN_FULLMUTEX) {
             //int sqlite3_open_v2(const char *filename, sqlite3 **ppDb, int flags, const char *zVfs );
@@ -39,7 +43,10 @@ class SqliteHelper {
             return true;
         }
         void close() {
-            if (_handler) sqlite3_close_v2(_handler);
+            if (_handler) {
+                sqlite3_close_v2(_handler);
+                _handler = nullptr;
+            }
         }
     private:
         std::string _dbfile;
@@ -128,7 +135,7 @@ class FileHelper {
             //获取文件大小，根据文件大小调整body的空间
             size_t fsize = this->size();
             body.resize(fsize);
-            return read(&body[0], 0, fsize);
+            return read(body.data(), 0, fsize);
         }
         bool write(const char *body, size_t offset, size_t len) {
             //1. 打开文件
@@ -147,7 +154,12 @@ class FileHelper {
                 return false;
             }
             //4. 关闭文件
+            fs.flush();
             fs.close();
+            if (fs.fail()) {
+                ELOG("%s 文件刷新/关闭失败！", _filename.c_str());
+                return false;
+            }
             return true;
         }
         bool write(const std::string &body) {
@@ -179,29 +191,14 @@ class FileHelper {
             return (::remove(filename.c_str()) == 0);
         }
         static bool createDirectory(const std::string &path) {
-            //  aaa/bbb/ccc    cccc
-            // 在多级路径创建中，我们需要从第一个父级目录开始创建
-            size_t pos, idx = 0;
-            while(idx < path.size()) {
-                pos = path.find("/", idx);
-                if (pos == std::string::npos) {
-                    return (mkdir(path.c_str(), 0775) == 0);
-                }
-                std::string subpath = path.substr(0, pos);
-                int ret = mkdir(subpath.c_str(), 0775);
-                if (ret != 0 && errno != EEXIST) {
-                    ELOG("创建目录 %s 失败: %s", subpath.c_str(), strerror(errno));
-                    return false;
-                }
-                idx = pos + 1;
-            }
-            return true;
+            std::error_code error;
+            std::filesystem::create_directories(path, error);
+            return !error && std::filesystem::is_directory(path, error) && !error;
         }
         static bool removeDirectory(const std::string &path) {
-            // rm -rf path
-            // system()
-            std::string cmd = "rm -rf " + path;
-            return (system(cmd.c_str()) != -1);
+            std::error_code error;
+            std::filesystem::remove_all(path, error);
+            return !error;
         }
     private:
         std::string _filename;

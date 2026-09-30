@@ -2,6 +2,7 @@
 #define __M_LOG_H__
 #include <iostream>
 #include <ctime>
+#include <cstdio>
 
 #define DBG_LEVEL 0
 #define INF_LEVEL 1

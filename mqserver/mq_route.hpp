@@ -3,7 +3,7 @@
 #include <iostream>
 #include "../mqcommon/mq_logger.hpp"
 #include "../mqcommon/mq_helper.hpp"
-#include "../mqcommon/mq_msg.pb.h"
+#include "mq_msg.pb.h"
 
 namespace bitmq{
     class Router {
